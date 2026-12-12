@@ -7,7 +7,7 @@ REMOTE_REPO_SUFFIX="local"
 REMOTE_BASE_PATH="mob/bsp-android/dl4490"
 
 LOCAL_FIRMWARES="/media/truongnguyen/1tb/images/4490/LA3"
-LOCAL_LOG="$(pwd)/logs/download_artifacts_${DATE}.log"
+LOCAL_LOG="/home/truongnguyen/Working/knowledge_document/tools/logs/download_artifacts_${DATE}.log"
 
 remotes=("qa")
 androids=("a13" "a15")

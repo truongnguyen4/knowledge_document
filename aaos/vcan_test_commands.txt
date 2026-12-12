@@ -1,0 +1,319 @@
+# vcan test commands for the vendor VHAL
+#
+# Generated from dbc/aaos_vhal.dbc + dbc/aaos_vhal_mapping.json.
+# cansend format:  <id>#<data> (CAN), <id>##1<data> (CAN FD, flags 1 = BRS),
+#                  8-digit id = 29-bit extended id.
+# Checksum (xor8) = XOR of all payload bytes except the checksum byte.
+#
+# Check a value:   adb shell dumpsys android.hardware.automotive.vehicle.IVehicle/default --get <PROPERTY>
+# Watch the HAL:   adb logcat -s VendorVehicleHardware SignalConverter TxRxHandler
+# Watch the bus:   adb shell candump -tA vcan0
+
+====================================================================================================
+Message: TCU_GearStatus (0xF3 11-bit, CAN, 4 bytes)
+Check:   adb shell dumpsys android.hardware.automotive.vehicle.IVehicle/default --get CURRENT_GEAR GEAR_SELECTION
+====================================================================================================
+
+[1] Gear: D, gear 3
+Command:
+adb shell cansend vcan0 0F3#338001B2
+Expected:
+- GEAR_SELECTION [GLOBAL] = GEAR_DRIVE (GearLeverPos=3, Gear_Valid=1)
+- CURRENT_GEAR [GLOBAL] = GEAR_3 (CurrentGear=3, Gear_Valid=1)
+- signal: TCU_AliveCounter = 1  (alive counter, not checked yet)
+- signal: TCU_Checksum = 178  (checksum xor8, not checked yet)
+
+[2] Gear: P, gear none
+Command:
+adb shell cansend vcan0 0F3#00800282
+Expected:
+- GEAR_SELECTION [GLOBAL] = GEAR_PARK (GearLeverPos=0, Gear_Valid=1)
+- CURRENT_GEAR [GLOBAL] = GEAR_NEUTRAL (CurrentGear=0, Gear_Valid=1)
+- signal: TCU_AliveCounter = 2  (alive counter, not checked yet)
+- signal: TCU_Checksum = 130  (checksum xor8, not checked yet)
+
+[3] Gear: R, gear 1
+Command:
+adb shell cansend vcan0 0F3#11800392
+Expected:
+- GEAR_SELECTION [GLOBAL] = GEAR_REVERSE (GearLeverPos=1, Gear_Valid=1)
+- CURRENT_GEAR [GLOBAL] = GEAR_1 (CurrentGear=1, Gear_Valid=1)
+- signal: TCU_AliveCounter = 3  (alive counter, not checked yet)
+- signal: TCU_Checksum = 146  (checksum xor8, not checked yet)
+
+[4] Gear: invalid flag
+Command:
+adb shell cansend vcan0 0F3#34000430
+Expected:
+- GEAR_SELECTION [GLOBAL]: status NOT_AVAILABLE_GENERAL (GearLeverPos=3, Gear_Valid=0)
+- CURRENT_GEAR [GLOBAL]: status NOT_AVAILABLE_GENERAL (CurrentGear=4, Gear_Valid=0)
+- signal: TCU_AliveCounter = 4  (alive counter, not checked yet)
+- signal: TCU_Checksum = 48  (checksum xor8, not checked yet)
+
+[5] Gear: lever M (not in converter table)
+Command:
+adb shell cansend vcan0 0F3#428005C7
+Expected:
+- GEAR_SELECTION [GLOBAL]: NOT updated, raw 4 not in table gear_lever_to_vehicle_gear -> log 'applyTableConverter ... not in converter table' (GearLeverPos=4, Gear_Valid=1)
+- CURRENT_GEAR [GLOBAL] = GEAR_2 (CurrentGear=2, Gear_Valid=1)
+- signal: TCU_AliveCounter = 5  (alive counter, not checked yet)
+- signal: TCU_Checksum = 199  (checksum xor8, not checked yet)
+====================================================================================================
+Message: ABS_VehicleSpeed (0x1A8 11-bit, CAN, 8 bytes)
+Check:   adb shell dumpsys android.hardware.automotive.vehicle.IVehicle/default --get ABS_ACTIVE PERF_VEHICLE_SPEED
+====================================================================================================
+
+[6] Speed 72 km/h, ABS off
+Command:
+adb shell cansend vcan0 1A8#201C01000000013C
+Expected:
+- PERF_VEHICLE_SPEED [GLOBAL] = 20 m/s (VehSpeed=72, VehSpeed_Valid=1)
+- ABS_ACTIVE [GLOBAL] = false (ABS_Active=0)
+- signal: ABS_AliveCounter = 1  (alive counter, not checked yet)
+- signal: ABS_Checksum = 60  (checksum xor8, not checked yet)
+
+[7] Speed 108 km/h, ABS active
+Command:
+adb shell cansend vcan0 1A8#302A03000000021B
+Expected:
+- PERF_VEHICLE_SPEED [GLOBAL] = 30 m/s (VehSpeed=108, VehSpeed_Valid=1)
+- ABS_ACTIVE [GLOBAL] = true (ABS_Active=1)
+- signal: ABS_AliveCounter = 2  (alive counter, not checked yet)
+- signal: ABS_Checksum = 27  (checksum xor8, not checked yet)
+
+[8] Speed invalid flag
+Command:
+adb shell cansend vcan0 1A8#8813000000000398
+Expected:
+- PERF_VEHICLE_SPEED [GLOBAL]: status NOT_AVAILABLE_GENERAL (VehSpeed=50, VehSpeed_Valid=0)
+- ABS_ACTIVE [GLOBAL] = false (ABS_Active=0)
+- signal: ABS_AliveCounter = 3  (alive counter, not checked yet)
+- signal: ABS_Checksum = 152  (checksum xor8, not checked yet)
+====================================================================================================
+Message: BCM_DoorStatus (0x2C0 11-bit, CAN, 2 bytes)
+Check:   adb shell dumpsys android.hardware.automotive.vehicle.IVehicle/default --get DOOR_LOCK DOOR_POS
+====================================================================================================
+
+[9] Doors: all closed, all locked
+Command:
+adb shell cansend vcan0 2C0#000F
+Expected:
+- DOOR_POS [DOOR.ROW_1_LEFT] = 0 (DoorOpen_Row1Left=0)
+- DOOR_POS [DOOR.ROW_1_RIGHT] = 0 (DoorOpen_Row1Right=0)
+- DOOR_POS [DOOR.ROW_2_LEFT] = 0 (DoorOpen_Row2Left=0)
+- DOOR_POS [DOOR.ROW_2_RIGHT] = 0 (DoorOpen_Row2Right=0)
+- DOOR_POS [DOOR.REAR] = 0 (TrunkOpen=0)
+- DOOR_POS [DOOR.HOOD] = 0 (HoodOpen=0)
+- DOOR_LOCK [DOOR.ROW_1_LEFT] = true (DoorLock_Row1Left=1)
+- DOOR_LOCK [DOOR.ROW_1_RIGHT] = true (DoorLock_Row1Right=1)
+- DOOR_LOCK [DOOR.ROW_2_LEFT] = true (DoorLock_Row2Left=1)
+- DOOR_LOCK [DOOR.ROW_2_RIGHT] = true (DoorLock_Row2Right=1)
+
+[10] Doors: driver door + trunk open, unlocked
+Command:
+adb shell cansend vcan0 2C0#1100
+Expected:
+- DOOR_POS [DOOR.ROW_1_LEFT] = 1 (DoorOpen_Row1Left=1)
+- DOOR_POS [DOOR.ROW_1_RIGHT] = 0 (DoorOpen_Row1Right=0)
+- DOOR_POS [DOOR.ROW_2_LEFT] = 0 (DoorOpen_Row2Left=0)
+- DOOR_POS [DOOR.ROW_2_RIGHT] = 0 (DoorOpen_Row2Right=0)
+- DOOR_POS [DOOR.REAR] = 1 (TrunkOpen=1)
+- DOOR_POS [DOOR.HOOD] = 0 (HoodOpen=0)
+- DOOR_LOCK [DOOR.ROW_1_LEFT] = false (DoorLock_Row1Left=0)
+- DOOR_LOCK [DOOR.ROW_1_RIGHT] = false (DoorLock_Row1Right=0)
+- DOOR_LOCK [DOOR.ROW_2_LEFT] = false (DoorLock_Row2Left=0)
+- DOOR_LOCK [DOOR.ROW_2_RIGHT] = false (DoorLock_Row2Right=0)
+
+[11] Doors: hood open, rear doors open, front locked
+Command:
+adb shell cansend vcan0 2C0#2C03
+Expected:
+- DOOR_POS [DOOR.ROW_1_LEFT] = 0 (DoorOpen_Row1Left=0)
+- DOOR_POS [DOOR.ROW_1_RIGHT] = 0 (DoorOpen_Row1Right=0)
+- DOOR_POS [DOOR.ROW_2_LEFT] = 1 (DoorOpen_Row2Left=1)
+- DOOR_POS [DOOR.ROW_2_RIGHT] = 1 (DoorOpen_Row2Right=1)
+- DOOR_POS [DOOR.REAR] = 0 (TrunkOpen=0)
+- DOOR_POS [DOOR.HOOD] = 1 (HoodOpen=1)
+- DOOR_LOCK [DOOR.ROW_1_LEFT] = true (DoorLock_Row1Left=1)
+- DOOR_LOCK [DOOR.ROW_1_RIGHT] = true (DoorLock_Row1Right=1)
+- DOOR_LOCK [DOOR.ROW_2_LEFT] = false (DoorLock_Row2Left=0)
+- DOOR_LOCK [DOOR.ROW_2_RIGHT] = false (DoorLock_Row2Right=0)
+====================================================================================================
+Message: BCM_Environment (0x2C4 11-bit, CAN, 2 bytes)
+Check:   adb shell dumpsys android.hardware.automotive.vehicle.IVehicle/default --get ENV_OUTSIDE_TEMPERATURE
+====================================================================================================
+
+[12] Outside temp 25.5 degC
+Command:
+adb shell cansend vcan0 2C4#3301
+Expected:
+- ENV_OUTSIDE_TEMPERATURE [GLOBAL] = 25.5 degC (OutsideTemp=25.5, OutsideTemp_Valid=1)
+
+[13] Outside temp -10 degC (signed)
+Command:
+adb shell cansend vcan0 2C4#EC01
+Expected:
+- ENV_OUTSIDE_TEMPERATURE [GLOBAL] = -10 degC (OutsideTemp=-10, OutsideTemp_Valid=1)
+
+[14] Outside temp invalid flag
+Command:
+adb shell cansend vcan0 2C4#3C00
+Expected:
+- ENV_OUTSIDE_TEMPERATURE [GLOBAL]: status NOT_AVAILABLE_GENERAL (OutsideTemp=30, OutsideTemp_Valid=0)
+====================================================================================================
+Message: HVAC_Status (0x3A0 11-bit, CAN, 8 bytes)
+Check:   adb shell dumpsys android.hardware.automotive.vehicle.IVehicle/default --get HVAC_AC_ON HVAC_AUTO_ON HVAC_DEFROSTER HVAC_FAN_DIRECTION HVAC_FAN_SPEED HVAC_POWER_ON HVAC_RECIRC_ON HVAC_TEMPERATURE_CURRENT HVAC_TEMPERATURE_SET
+====================================================================================================
+
+[15] HVAC: on, AC on, auto, face, 22/23.5 degC
+Command:
+adb shell cansend vcan0 3A0#43181B1B85000000
+Expected:
+- HVAC_FAN_SPEED [SEAT.ROW_1_LEFT] = 3 (FanSpeed_Row1Left=3)
+- HVAC_FAN_SPEED [SEAT.ROW_1_RIGHT] = 4 (FanSpeed_Row1Right=4)
+- HVAC_TEMPERATURE_SET [SEAT.ROW_1_LEFT] = 22 degC (TempSet_Row1Left=22)
+- HVAC_TEMPERATURE_SET [SEAT.ROW_1_RIGHT] = 23.5 degC (TempSet_Row1Right=23.5)
+- HVAC_AC_ON [HVAC_ALL] = true (AcOn=1)
+- HVAC_POWER_ON [HVAC_ALL] = true (PowerOn=1)
+- HVAC_RECIRC_ON [HVAC_ALL] = false (RecircOn=0)
+- HVAC_AUTO_ON [HVAC_ALL] = true (AutoOn=1)
+- HVAC_FAN_DIRECTION [HVAC_ROW_1] = FACE (FanDirection_Row1=1)
+- HVAC_DEFROSTER [WINDOW.FRONT_WINDSHIELD] = false (DefrostFront=0)
+- HVAC_TEMPERATURE_CURRENT [HVAC_ALL] = 26.5 degC (CabinTemp=26.5)
+
+[16] HVAC: recirc + defrost, floor, 18/30 degC
+Command:
+adb shell cansend vcan0 3A0#171028C646000000
+Expected:
+- HVAC_FAN_SPEED [SEAT.ROW_1_LEFT] = 7 (FanSpeed_Row1Left=7)
+- HVAC_FAN_SPEED [SEAT.ROW_1_RIGHT] = 1 (FanSpeed_Row1Right=1)
+- HVAC_TEMPERATURE_SET [SEAT.ROW_1_LEFT] = 18 degC (TempSet_Row1Left=18)
+- HVAC_TEMPERATURE_SET [SEAT.ROW_1_RIGHT] = 30 degC (TempSet_Row1Right=30)
+- HVAC_AC_ON [HVAC_ALL] = false (AcOn=0)
+- HVAC_POWER_ON [HVAC_ALL] = true (PowerOn=1)
+- HVAC_RECIRC_ON [HVAC_ALL] = true (RecircOn=1)
+- HVAC_AUTO_ON [HVAC_ALL] = false (AutoOn=0)
+- HVAC_FAN_DIRECTION [HVAC_ROW_1] = DEFROST (FanDirection_Row1=4)
+- HVAC_DEFROSTER [WINDOW.FRONT_WINDSHIELD] = true (DefrostFront=1)
+- HVAC_TEMPERATURE_CURRENT [HVAC_ALL] = -5 degC (CabinTemp=-5)
+
+[17] HVAC: power off
+Command:
+adb shell cansend vcan0 3A0#001414006E000000
+Expected:
+- HVAC_FAN_SPEED [SEAT.ROW_1_LEFT] = 0 (FanSpeed_Row1Left=0)  -> stored, but dumpsys --get prints 'hvac not available' (NOT_AVAILABLE_DISABLED) while HVAC_POWER_ON = false
+- HVAC_FAN_SPEED [SEAT.ROW_1_RIGHT] = 0 (FanSpeed_Row1Right=0)  -> stored, but dumpsys --get prints 'hvac not available' (NOT_AVAILABLE_DISABLED) while HVAC_POWER_ON = false
+- HVAC_TEMPERATURE_SET [SEAT.ROW_1_LEFT] = 20 degC (TempSet_Row1Left=20)  -> stored, but dumpsys --get prints 'hvac not available' (NOT_AVAILABLE_DISABLED) while HVAC_POWER_ON = false
+- HVAC_TEMPERATURE_SET [SEAT.ROW_1_RIGHT] = 20 degC (TempSet_Row1Right=20)  -> stored, but dumpsys --get prints 'hvac not available' (NOT_AVAILABLE_DISABLED) while HVAC_POWER_ON = false
+- HVAC_AC_ON [HVAC_ALL] = false (AcOn=0)  -> stored, but dumpsys --get prints 'hvac not available' (NOT_AVAILABLE_DISABLED) while HVAC_POWER_ON = false
+- HVAC_POWER_ON [HVAC_ALL] = false (PowerOn=0)
+- HVAC_RECIRC_ON [HVAC_ALL] = false (RecircOn=0)  -> stored, but dumpsys --get prints 'hvac not available' (NOT_AVAILABLE_DISABLED) while HVAC_POWER_ON = false
+- HVAC_AUTO_ON [HVAC_ALL] = false (AutoOn=0)  -> stored, but dumpsys --get prints 'hvac not available' (NOT_AVAILABLE_DISABLED) while HVAC_POWER_ON = false
+- HVAC_FAN_DIRECTION [HVAC_ROW_1] = UNKNOWN (FanDirection_Row1=0)  -> stored, but dumpsys --get prints 'hvac not available' (NOT_AVAILABLE_DISABLED) while HVAC_POWER_ON = false
+- HVAC_DEFROSTER [WINDOW.FRONT_WINDSHIELD] = false (DefrostFront=0)
+- HVAC_TEMPERATURE_CURRENT [HVAC_ALL] = 15 degC (CabinTemp=15)  -> stored, but dumpsys --get prints 'hvac not available' (NOT_AVAILABLE_DISABLED) while HVAC_POWER_ON = false
+====================================================================================================
+Message: BMS_BatteryStatus (0x18F00A10 29-bit, CAN, 8 bytes)
+Check:   adb shell dumpsys android.hardware.automotive.vehicle.IVehicle/default --get EV_BATTERY_AVERAGE_TEMPERATURE EV_BATTERY_INSTANTANEOUS_CHARGE_RATE EV_BATTERY_LEVEL EV_CHARGE_STATE
+====================================================================================================
+
+[18] BMS: SOC 80%, charging 400 V / 25 A, 30 degC
+Command:
+adb shell cansend vcan0 18F00A10#2003A00FFA004601
+Expected:
+- EV_BATTERY_LEVEL [GLOBAL] = 120000 Wh (StateOfCharge=80)
+- EV_BATTERY_INSTANTANEOUS_CHARGE_RATE [GLOBAL] = 10000000 mW (PackCurrent=25, PackVoltage=400)
+- EV_BATTERY_AVERAGE_TEMPERATURE [GLOBAL] = 30 degC (PackTemp=30)
+- EV_CHARGE_STATE [GLOBAL] = CHARGING (ChargingActive=1)
+
+[19] BMS: SOC 45.5%, discharging 380 V / -120.5 A, -5 degC
+Command:
+adb shell cansend vcan0 18F00A10#C701D80E4BFB2300
+Expected:
+- EV_BATTERY_LEVEL [GLOBAL] = 68250 Wh (StateOfCharge=45.5)
+- EV_BATTERY_INSTANTANEOUS_CHARGE_RATE [GLOBAL] = -45790000 mW (PackCurrent=-120.5, PackVoltage=380)
+- EV_BATTERY_AVERAGE_TEMPERATURE [GLOBAL] = -5 degC (PackTemp=-5)
+- EV_CHARGE_STATE [GLOBAL] = NOT_CHARGING (ChargingActive=0)
+====================================================================================================
+Message: CHS_ChassisStatus (0x320 11-bit, CAN FD, 64 bytes)
+Check:   adb shell dumpsys android.hardware.automotive.vehicle.IVehicle/default --get PERF_ODOMETER PERF_STEERING_ANGLE TIRE_PRESSURE WHEEL_TICK
+====================================================================================================
+
+[20] Chassis: tires, wheel ticks, odometer, steering +90 deg
+Command:
+adb shell cansend vcan0 320##1FC080609F208E808E8030000E9030000EA030000EB0300000201000000000000000000000000000040E2010000000000038400000000000000000000000001C7
+Expected:
+- TIRE_PRESSURE [WHEEL.LEFT_FRONT] = 230 kPa (TirePressure_FL=230, ChassisData_Valid=1)
+- TIRE_PRESSURE [WHEEL.RIGHT_FRONT] = 231 kPa (TirePressure_FR=231, ChassisData_Valid=1)
+- TIRE_PRESSURE [WHEEL.LEFT_REAR] = 229 kPa (TirePressure_RL=229, ChassisData_Valid=1)
+- TIRE_PRESSURE [WHEEL.RIGHT_REAR] = 228 kPa (TirePressure_RR=228, ChassisData_Valid=1)
+- WHEEL_TICK [GLOBAL] = [2, 1000, 1001, 1003, 1002] (WheelTick_ResetCount=2, ChassisData_Valid=1, WheelTick_FL=1000, WheelTick_FR=1001, WheelTick_RR=1003, WheelTick_RL=1002)
+- PERF_ODOMETER [GLOBAL] = 12345.6 km (Odometer=12345.6, ChassisData_Valid=1)
+- PERF_STEERING_ANGLE [GLOBAL] = 90 deg (SteeringAngle=90, ChassisData_Valid=1)
+- signal: ESC_AliveCounter = 1  (alive counter, not checked yet)
+- signal: ESC_Checksum = 199  (checksum xor8, not checked yet)
+
+[21] Chassis: steering -45.5 deg (signed Motorola)
+Command:
+adb shell cansend vcan0 320##1C409C4099209920988130000921300007E1300008D130000030100000000000000000000000000006CE2010000000000FE3900000000000000000000000002A1
+Expected:
+- TIRE_PRESSURE [WHEEL.LEFT_FRONT] = 250 kPa (TirePressure_FL=250, ChassisData_Valid=1)
+- TIRE_PRESSURE [WHEEL.RIGHT_FRONT] = 250 kPa (TirePressure_FR=250, ChassisData_Valid=1)
+- TIRE_PRESSURE [WHEEL.LEFT_REAR] = 245 kPa (TirePressure_RL=245, ChassisData_Valid=1)
+- TIRE_PRESSURE [WHEEL.RIGHT_REAR] = 245 kPa (TirePressure_RR=245, ChassisData_Valid=1)
+- WHEEL_TICK [GLOBAL] = [3, 5000, 5010, 5005, 4990] (WheelTick_ResetCount=3, ChassisData_Valid=1, WheelTick_FL=5000, WheelTick_FR=5010, WheelTick_RR=5005, WheelTick_RL=4990)
+- PERF_ODOMETER [GLOBAL] = 12350 km (Odometer=12350, ChassisData_Valid=1)
+- PERF_STEERING_ANGLE [GLOBAL] = -45.5 deg (SteeringAngle=-45.5, ChassisData_Valid=1)
+- signal: ESC_AliveCounter = 2  (alive counter, not checked yet)
+- signal: ESC_Checksum = 161  (checksum xor8, not checked yet)
+
+[22] Chassis: invalid flag
+Command:
+adb shell cansend vcan0 320##1D0070000000000000000000000000000000000000000000000000000000000000000000000000000E70300000000000000640000000000000000000000000354
+Expected:
+- TIRE_PRESSURE [WHEEL.LEFT_FRONT]: status NOT_AVAILABLE_GENERAL (TirePressure_FL=200, ChassisData_Valid=0)
+- TIRE_PRESSURE [WHEEL.RIGHT_FRONT]: status NOT_AVAILABLE_GENERAL (TirePressure_FR=0, ChassisData_Valid=0)
+- TIRE_PRESSURE [WHEEL.LEFT_REAR]: status NOT_AVAILABLE_GENERAL (TirePressure_RL=0, ChassisData_Valid=0)
+- TIRE_PRESSURE [WHEEL.RIGHT_REAR]: status NOT_AVAILABLE_GENERAL (TirePressure_RR=0, ChassisData_Valid=0)
+- WHEEL_TICK [GLOBAL]: status NOT_AVAILABLE_GENERAL (WheelTick_ResetCount=0, ChassisData_Valid=0, WheelTick_FL=0, WheelTick_FR=0, WheelTick_RR=0, WheelTick_RL=0)
+- PERF_ODOMETER [GLOBAL]: status NOT_AVAILABLE_GENERAL (Odometer=99.9, ChassisData_Valid=0)
+- PERF_STEERING_ANGLE [GLOBAL]: status NOT_AVAILABLE_GENERAL (SteeringAngle=10, ChassisData_Valid=0)
+- signal: ESC_AliveCounter = 3  (alive counter, not checked yet)
+- signal: ESC_Checksum = 84  (checksum xor8, not checked yet)
+
+====================================================================================================
+Frame-level errors (frame dropped, no property updated)
+====================================================================================================
+
+[23] ABS_VehicleSpeed: 7 bytes instead of 8
+Command:
+adb shell cansend vcan0 1A8#B80B0100000004
+Expected:
+- log: rx: 0x1a8: length 7 != dlc 8, dropped
+- PERF_VEHICLE_SPEED unchanged
+
+[24] ABS_VehicleSpeed sent as CAN FD (DBC says classic CAN)
+Command:
+adb shell cansend vcan0 1A8##1B80B0100000005B7
+Expected:
+- log: rx: 0x1a8: expected CAN frame, got CAN FD, dropped
+- PERF_VEHICLE_SPEED unchanged
+
+[25] CHS_ChassisStatus sent as classic CAN, 8 bytes (DBC says CAN FD 64)
+Command:
+adb shell cansend vcan0 320#0000000000000000
+Expected:
+- log: rx: 0x320: expected CAN FD frame, got CAN, dropped
+- PERF_ODOMETER unchanged
+
+[26] Unknown CAN id 0x123
+Command:
+adb shell cansend vcan0 123#0102030405060708
+Expected:
+- log: Cannot find CAN message definition for CAN ID 0x123
+
+[27] BMS id without extended flag (3-digit 0x010 is a different, unknown id)
+Command:
+adb shell cansend vcan0 010#2003A00FFA004601
+Expected:
+- log: Cannot find CAN message definition for CAN ID 0x10

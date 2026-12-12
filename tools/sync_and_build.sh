@@ -7,7 +7,7 @@ SCRIPT_DIR="$(dirname "$(readlink -f "$0")")"
 sync_and_build() {
     local src="${1:-}"
     local datetime=$(date +%Y%m%d_%H%M%S)
-    local log_file="$(pwd)/logs/sync_and_build_${src}_all_${datetime}.log"
+    local log_file="/home/truongnguyen/Working/knowledge_document/tools/logs/sync_and_build_${src}_all_${datetime}.log"
 
     # before the log file, so a wrong src or a missing tool is reported on the terminal
     if [ "${src}" != "4490" ] && [ "${src}" != "6690" ]; then
