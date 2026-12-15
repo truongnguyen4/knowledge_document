@@ -200,7 +200,20 @@ Check in boot order:
 | AVB | Replace the test keys with the product keys | A locked device should refuse to boot |
 
 
-# xPCAT Commands
+# DEBUG
+
+## Detect symptoms
+
+First find where the boot stops, then read the log of that stage. A missing feature (display, touch, USB) is a symptom, not the root cause.
+
+| Symptom | Suspect stage | Note |
+| --- | --- | --- |
+| USB `05c6:9008` (EDL) | PBL/XBL | XBL missing or signed with the wrong key |
+| USB `05c6:900e` (crash dump) | XBL, UEFI, ABL or kernel: panic or watchdog bite | Collect a ramdump right away |
+| Goes to **fastboot** | ABL: AVB failed, no matching DTB, retry count is `0`. Or init asked for `reboot,bootloader` | |
+| Goes to **recovery** | init (no `/metadata` key) or RescueParty | |
+| Loops on the logo, never reaches the launcher | Second-stage init or framework | |
+| Android boots but display, touch or USB is missing | Driver, HAL or device tree | Not a boot loop |
 
 ```bash
 pcat -devices

@@ -32,7 +32,7 @@ cat config
 mount -t debugfs none /sys/kernel/debug
 
 # set kernel log level to minimum to reduce console output
-su 0 dmesg -n 1           
+su 0 dmesg -n 1
  
 # read slot information 
 fastboot getvar all 
