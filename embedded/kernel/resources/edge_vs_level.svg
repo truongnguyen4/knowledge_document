@@ -1,0 +1,30 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="680" height="300" viewBox="0 0 680 300" font-family="Helvetica, Arial, sans-serif" font-size="12">
+  <defs>
+    <marker id="arrow" viewBox="0 0 10 10" refX="5" refY="9" markerWidth="7" markerHeight="7" orient="auto">
+      <path d="M0,0 L10,0 L5,10 z" fill="#C0392B"/>
+    </marker>
+  </defs>
+  <rect width="680" height="300" fill="#FFFFFF"/>
+
+  <!-- ===== Edge ===== -->
+  <text x="20" y="30" font-size="14" font-weight="bold" fill="#333333">Edge (falling)</text>
+  <text x="20" y="65" fill="#555555">INT</text>
+  <polyline points="70,60 220,60 220,110 470,110 470,60 640,60" fill="none" stroke="#333333" stroke-width="2"/>
+  <line x1="220" y1="20" x2="220" y2="52" stroke="#C0392B" stroke-width="2" marker-end="url(#arrow)"/>
+  <text x="230" y="35" fill="#C0392B" font-weight="bold">IRQ fires once</text>
+  <text x="290" y="103" fill="#555555" font-style="italic">still low → no more IRQ</text>
+
+  <!-- ===== Level ===== -->
+  <text x="20" y="145" font-size="14" font-weight="bold" fill="#333333">Level (low)</text>
+  <rect x="220" y="160" width="250" height="50" fill="#C0392B" fill-opacity="0.15" stroke="none"/>
+  <text x="20" y="205" fill="#555555">INT</text>
+  <polyline points="70,160 220,160 220,210 470,210 470,160 640,160" fill="none" stroke="#333333" stroke-width="2"/>
+  <text x="265" y="190" fill="#C0392B" font-weight="bold">IRQ active while low</text>
+
+  <!-- ===== Common labels ===== -->
+  <text x="160" y="250" fill="#333333" text-anchor="middle">chip pulls INT low</text>
+  <line x1="220" y1="215" x2="220" y2="238" stroke="#999999" stroke-dasharray="3,3"/>
+  <text x="470" y="250" fill="#333333" text-anchor="middle">driver clears status → chip releases INT</text>
+  <line x1="470" y1="215" x2="470" y2="238" stroke="#999999" stroke-dasharray="3,3"/>
+  <text x="20" y="285" fill="#555555" font-style="italic">INT is active-low, open-drain: high = idle (pull-up), low = interrupt pending</text>
+</svg>
