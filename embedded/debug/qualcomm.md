@@ -1,6 +1,5 @@
 # Boot Flow
 
-
 Device USB modes (`lsusb`):
 
 USB ID = `VID:PID`. VID = vendor (`05c6` = Qualcomm). **PID = current mode** (`9008` = EDL, `900e` = crash dump).
@@ -39,193 +38,217 @@ boot done                sys.boot_completed=1 (adb getprop)        -
 
 ## 2. Files of each boot stage
 
-Paths in the "LA3 reference source" column are abbreviated as follows; numbers after `:` are line numbers:
+Each section lists the binary of that stage first, then the files this stage loads.
 
-- `BOOT/` = `/home/truongnguyen/srcs_2/4490_LA3_user/chip_code/BOOT.MXF.2.0/boot_images/boot/`
-- `TZ/` = `/home/truongnguyen/srcs_2/4490_LA3_user/chip_code/TZ.XF.5.18/trustzone_images/`
-- `DT/` = `/home/truongnguyen/srcs_2/4490_LA3_user/kernel/kernel_platform/qcom/proprietary/devicetree/qcom/`
-- `PROP/` = `/home/truongnguyen/srcs_2/4490_LA3_user/vendor/vendor/qcom/proprietary/`
-- `ABL/` = `/home/truongnguyen/srcs_2/4490_LA3_user/vendor/bootable/bootloader/edk2/QcomModulePkg/`
-- `KER/` = `/home/truongnguyen/srcs_2/4490_LA3_user/kernel/kernel_platform/msm-kernel/`
-- `DLKM/` = `/home/truongnguyen/srcs_2/4490_LA3_user/vendor/vendor/datalogic/kernel-modules/`
-- `DEV/` = `/home/truongnguyen/srcs_2/4490_LA3_user/vendor/device/qcom/parrot/`
+Purpose is noted only for files that change per board or product. `-` = Qualcomm file reused as is (only signed with the OEM key).
 
-Paths in the "LA5 output" column are relative to `/home/truongnguyen/srcs_1/4490_LA5_userdebug/`, with these abbreviations. "prebuilt" = the binary is already committed in `chip_code`, no build needed to get it:
+### 2.1. XBL Loader (12 files)
 
-- `BOOT_OUT/` = `chip_code/BOOT.MXF.2.0/boot_images/boot/QcomPkg/SocPkg/Clarence/Bin/LAA/RELEASE/`, built by `localbuild.sh --proprietary boot`
-- `TZ_OUT/` = `chip_code/TZ.XF.5.29/trustzone_images/build/ms/bin/BADAANAA/`, built by `localbuild.sh --proprietary tz`
-- `TA_OUT/` = `chip_code/TZ.APPS.1.29/qtee_tas/build/ms/bin/BADAANAA/`
-- `AOP_OUT/` = `chip_code/AOP.HO.4.0/aop_proc/build/ms/bin/AAAAANAZO/clarence/`
-- `META_OUT/` = `chip_code/QCM4490.LA.5.0/common/build/bin/`, built by `localbuild.sh --proprietary meta`
-- `VENDOR_OUT/` = `vendor/out/target/product/parrot66/`, built by `localbuild.sh --vendor`
+`xbl_s.melf` is loaded by PBL. XBL Loader then loads the other files (order of the XBL log).
 
-### 2.1. XBL Loader (13 files)
-
-| # | File | Partition | LUN | Name in log | Purpose | If missing | LA5 output | LA3 reference source |
-| --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| 1 | `xbl_s.melf` | `xbl_a` | 1 | (loaded by PBL) | First bootloader: initializes clocks, PMIC, DDR, loads the next images | - | `BOOT_OUT/xbl_s.melf` | - |
-| 2 | `multi_image.mbn` | `multiimgoem_a` | 1 | OEM_MISC | Hashes/signature to authenticate several images at once | - | `META_OUT/multi_image.mbn` | - |
-| 3 | `xbl_config_nebula_pda.elf` | `xbl_config_a` | 1 | XBL Config | Per-board hardware configuration for XBL | **Missing device tree to initialize HW** | `BOOT_OUT/xbl_config_nebula_pda.elf` | `BOOT/Settings/M15/`<br>`BOOT/Settings/SW/Core/Boot/boot-m15.dtsi`<br>`BOOT/QcomPkg/SocPkg/Clarence/LAA/create_xbl_config_m15.json`<br>`BOOT/QcomPkg/SocPkg/Clarence/buildconfig.json:88-97,296-310` |
-| 4 | `shrm.elf` | `shrm_a` | 4 | SHRM | Firmware managing DDR at runtime | - | `BOOT_OUT/shrm.elf` | - |
-| 5 | `m15_cdt.bin` | `cdt` | 3 | CDT | Board ID (platform, major, subtype) | **Incorrect or missing device tree** | `chip_code/BOOT.MXF.2.0/boot_images/boot/QcomPkg/Tools/m15_cdt.bin` | `BOOT/QcomPkg/Tools/m15_cdt.bin`<br>`BOOT/QcomPkg/Tools/m15_cdt.xml` |
-| 6 | `XblRamdump.elf` | `xbl_ramdump_a` | 4 | RamDump (0 bytes on normal boot) | Dumps RAM over USB on crash | - | `BOOT_OUT/XblRamdump.elf` | `BOOT/QcomPkg/SocPkg/Clarence/Library/MDPPlatformLibBoot/MDPPlatformLib.c`<br>`BOOT/QcomPkg/XBLLoader/FlashlessSahara/boot_sahara.c`<br>`BOOT/QcomPkg/XBLLoader/FlashlessSahara/boot_sahara_internal.h` |
-| 7 | `aop_devcfg.mbn` | `aop_config_a` | 4 | AOP Config | Configuration for AOP | - | `AOP_OUT/aop_devcfg.mbn` (prebuilt) | - |
-| 8 | `aop.mbn` | `aop_a` | 4 | AOP | Power and sleep management firmware | - | `AOP_OUT/aop.mbn` (prebuilt) | - |
-| 9 | `cpucp.elf` | `cpucp_a` | 4 | CPUCPFW | CPU frequency/voltage management firmware | - | `chip_code/CPUCP.FW.1.0/cpucp_proc/clarence/cpucp/cpucp.elf` (prebuilt) | - |
-| 10 | `devcfg_m15.mbn` | `devcfg_a` | 4 | QSEE Dev Config | TZ configuration: I2C/SPI/UART access permissions | **HW not working** | `TZ_OUT/devcfg_m15.mbn` | `TZ/core/settings/buses/qup_accesscontrol/qupv3/config/clarence/QUPAC_Access_M15.c`<br>`TZ/core/settings/buses/qup_accesscontrol/qupv3/config/clarence/QUPAC_Access_M15.xml`<br>`TZ/core/settings/buses/qup_accesscontrol/qupv3/build/qupac_hoya_settings.scons:103-104,131-132,146-152`<br>`TZ/ssg/bsp/devcfg/build/SConscript:636-644`<br>`TZ/build/ms/build_config_deploy_clarence.xml:59-60`<br>`TZ/core/settings/buses/i2c/qupv3/config/clarence/tz/i2c_devcfg.c:13-16`<br>`TZ/ssg/securemsm/trustzone/qsee/mink/oem/config/common/keymaster_oem_config.xml` |
-| 11 | `tz.mbn` | `tz_a` | 4 | QSEE | TrustZone OS (QSEE) | - | `TZ_OUT/tz.mbn` (prebuilt) | - |
-| 12 | `hypvm.mbn` | `hyp_a` | 4 | QHEE | Hypervisor | - | `TZ_OUT/hypvm.mbn` (prebuilt) | - |
-| 13 | `uefi.elf` | `uefi_a` | 4 | APPSBL | UEFI: display, USB, UFS, charger drivers; loads ABL | **Blocks boot** | `BOOT_OUT/uefi.elf` | `BOOT/QcomPkg/Library/DLHwVersionLib/`<br>`BOOT/QcomPkg/Library/DLPartitionsLib/`<br>`BOOT/QcomPkg/Include/Library/DLHwGpioType.h`<br>`BOOT/QcomPkg/Include/Library/DLHwVersionLib.h`<br>`BOOT/QcomPkg/Include/Library/DLPartitionsLib.h`<br>`BOOT/QcomPkg/QcomPkg.dec:313-315`<br>`BOOT/QcomPkg/SocPkg/Clarence/Common/Core.dsc.inc:253-254`<br>`BOOT/QcomPkg/SocPkg/Clarence/Library/PmicLib/core/la/pm_core.c:184-185,226-278`<br>`BOOT/QcomPkg/SocPkg/Clarence/Library/MDPPlatformLib/`<br>`BOOT/QcomPkg/SocPkg/Clarence/Common/Core.fdf`<br>`BOOT/QcomPkg/Settings/Panel/`<br>`BOOT/QcomPkg/Library/ChargerLib/target/wapio/ChargerLibTarget.c`<br>`BOOT/QcomPkg/Library/BatteryGaugeLib/`<br>`BOOT/QcomPkg/Drivers/QcomChargerDxe/QcomChargerPlatform.c`<br>`BOOT/QcomPkg/Drivers/ChargerExDxe/ChargerExProtocol.c` |
+| File | Partition | Name in log | Purpose | Note |
+| --- | --- | --- | --- | --- |
+| `xbl_s.melf` | `xbl_a` | (loaded by PBL) | - | - |
+| `multi_image.mbn` | `multiimgoem_a` | OEM_MISC | - | - |
+| `xbl_config.elf` | `xbl_config_a` | XBL Config | Early-boot device tree (`platform.dtb`: PMIC, GPIO, UFS, charger; `pre_ddr-soc.dtb`)table. | **Incorrect config (DT) to initialize HW** |
+| `shrm.elf` | `shrm_a` | SHRM | - | - |
+| `qcm4490_idp_montague_cdt.bin` | `cdt` | CDT | Board identity (platform ID, version, subtype): XBL uses it to pick the matching DTB in `xbl_config`. | **Incorrect platform ID, version, subtype** |
+| `XblRamdump.elf` | `xbl_ramdump_a` | RamDump (0 bytes on normal boot) | - | - |
+| `aop_devcfg.mbn` | `aop_config_a` | AOP Config | - | - |
+| `aop.mbn` | `aop_a` | AOP | - | - |
+| `cpucp.elf` | `cpucp_a` | CPUCPFW | - | - |
+| `devcfg.mbn` | `devcfg_a` | QSEE Dev Config | Gives each I2C/SPI/UART controller and its GPIOs to Linux, TZ or DSP. Changes when the board adds or reworks a bus. | **Driver probe failed due to missing permission** |
+| `tz.mbn` | `tz_a` | QSEE | - | - |
+| `hypvm.mbn` | `hyp_a` | QHEE | - | - |
 
 ### 2.2. XBL Core / UEFI (7 files)
 
-| # | File | Partition | LUN | Purpose | If missing | LA5 output | LA3 reference source |
-| --- | --- | --- | --- | --- | --- | --- | --- |
-| 14 | `imagefv.elf` | `imagefv_a` | 4 | Boot logo and battery/charging images | -| `BOOT_OUT/imagefv.elf` | `BOOT/QcomPkg/SocPkg/Clarence/LAA/ImageFv.fdf.inc:82-110`<br>`BOOT/QcomPkg/Logo/Common/logo_*.bmp`<br>`BOOT/QcomPkg/Application/QcomChargerApp/battery_symbol_NotAuthentic.bmp` |
-| 15 | `uefi_sec.mbn` | `uefisecapp_a` | 4 | TA for secure UEFI variable storage | - | `TA_OUT/uefi_sec.mbn` (prebuilt) | - |
-| 16 | `featenabler.mbn` | `featenabler_a` | 4 | TA enabling chip features by license | - | `TA_OUT/featenabler.mbn` (prebuilt) | - |
-| 17 | `storsec.mbn` | `storsec` | 4 | Storage security TA | - | `TA_OUT/storsec.mbn` (prebuilt) | - |
-| 18 | `keymint.mbn` | `keymaster_a` | 4 | TA managing Android crypto keys (KeyMint) | - | `TA_OUT/keymint.mbn` (prebuilt) | - |
-| 19 | `qupv3fw.elf` | `qupfw_a` | 4 | Firmware for the I2C/SPI/UART engines (QUP) | - | `chip_code/QCM4490.LA.5.0/common/core_qupv3fw/Clarence/qupv3fw.elf` (prebuilt) | - |
-| 20 | `abl.elf` | `abl_a` | 4 | Fastboot, verified boot, DT selection, kernel loading | **Block boot** | `VENDOR_OUT/abl.elf` | `ABL/Library/DLHwVersionLib/`<br>`ABL/Library/DLPartitionsLib/`<br>`ABL/Include/Library/DLHwVersionLib.h`<br>`ABL/Include/Library/DLPartitionsLib.h`<br>`ABL/QcomModulePkg.dsc:204-205`<br>`ABL/Library/BootLib/BootLib.inf:102`<br>`ABL/Library/BootLib/Board.c`<br>`ABL/Library/BootLib/UpdateCmdLine.c`<br>`ABL/Library/BootLib/UpdateDeviceTree.c`<br>`ABL/Library/BootLib/LocateDeviceTree.c`<br>`ABL/Library/BootLib/DLChargingProfile.c`<br>`ABL/Library/FastbootLib/FastbootCmds.c`<br>`ABL/Library/avb/OEMPublicKey.h`<br>`ABL/Application/LinuxLoader/LinuxLoader.c` |
+`uefi.elf` is loaded by XBL Loader (`APPSBL` in the XBL log). UEFI then loads the TAs into QSEE and starts `abl.elf`.
 
-### 2.3. ABL (4 files)
+| File | Partition | Purpose | Note |
+| --- | --- | --- | --- |
+| `uefi.elf` | `uefi_a` | - | - |
+| `imagefv.elf` | `imagefv_a` | Boot logo and battery/charging images | Change only logo |
+| `uefi_sec.mbn` | `uefisecapp_a` | - | - |
+| `featenabler.mbn` | `featenabler_a` | - | - |
+| `storsec.mbn` | `storsec` | - | - |
+| `keymint.mbn` | `keymaster_a` | - | - |
+| `qupv3fw.elf` | `qupfw_a` | - | - |
 
-ABL (`abl.elf`) loads and verifies these files before starting the kernel (`VerifiedBoot.c`).
+### 2.3. ABL (3 files)
 
-| # | File | Partition | LUN | Purpose | If missing | LA5 output | LA3 reference source |
-| --- | --- | --- | --- | --- | --- | --- | --- |
-| 21 | `boot.img` | `boot_a` | 4 | Kernel (GKI) | - | `VENDOR_OUT/boot.img` | - |
-| 22 | `vendor_boot.img` | `vendor_boot_a` | 4 | Early-stage vendor drivers (.ko), DTB, cmdline | **Kernel panic** | `VENDOR_OUT/vendor_boot.img` | `DLKM/`<br>`KER/arch/arm64/configs/vendor/parrot_GKI.config:390-432`<br>`KER/drivers/hwmon/`<br>`KER/drivers/input/dl_dual_trigger/`<br>`KER/drivers/input/keyboard/`<br>`KER/drivers/input/touchscreen/`<br>`KER/drivers/leds/`<br>`KER/drivers/misc/`<br>`DT/ravelin.dtsi`<br>`DT/ravelin-pinctrl.dtsi` |
-| 23 | `dtbo.img` | `dtbo_a` | 4 | Per-board device tree overlays | **Incorrect or missing DTBO** | `VENDOR_OUT/dtbo.img` | `DT/Makefile:623-638,683-698`<br>`DT/memor15-*`<br>`DT/tomcat-*`<br>`PROP/display-devicetree/Kbuild:85-88`<br>`PROP/display-devicetree/display/memor15-*`<br>`PROP/display-devicetree/display/tomcat-*`<br>`PROP/audio-devicetree/Kbuild:41-43`<br>`PROP/audio-devicetree/memor15-*`<br>`PROP/audio-devicetree/tomcat-*`<br>`PROP/camera-devicetree/memor15-*`<br>`PROP/camera-devicetree/tomcat-*` |
-| 24 | `vbmeta.img` | `vbmeta_a` | 4 | AVB hashes/signature to authenticate the Android images | **AVB verification failure (Block boot)** | `VENDOR_OUT/vbmeta.img` | `DEV/parrot.mk:206-215`<br>`DEV/BoardConfig.mk:143-153` |
+`abl.elf` is started by UEFI (`LinuxLoader`). It uses `vbmeta` and `vbmeta_system` to verify the images, loads the kernel stage files (2.4), builds the kernel cmdline and starts the kernel (`VerifiedBoot.c`, `Load Image ...` lines in the log).
+
+| File | Partition | Purpose | Note |
+| --- | --- | --- | --- |
+| `abl.elf` | `abl_a` | Choose boot mode: Normal, Fastboot, Recovery<br>Verified boot (AVB)<br>Load DTB/DTBO<br>Create kernel cmd | Customize when want to modify original logic:<br>- Select DTB/DTBO for OneOS<br>- Add new kernel cmd |
+| `vbmeta.img` | `vbmeta_a` | AVB hashes/signature to authenticate the Android images | **AVB verification failure (Block boot)** |
+| `vbmeta_system.img` | `vbmeta_system_a` | AVB hashtree of `system`, `system_ext`, `product` (chained from `vbmeta`) | Flash from the same build as `super.img` |
+
+### 2.4. Kernel (4 files)
+
+ABL loads and verifies these files, but their content is the kernel stage: kernel image, DTB/DTBO, ramdisk. Check the final cmdline with `cat /proc/cmdline`.
+
+| File | Partition | Purpose | Note |
+| --- | --- | --- | --- |
+| `boot.img` | `boot_a` | Kernel (GKI) + generic ramdisk (first-stage `/init`) | Do not modify: GKI image from Google |
+| `vendor_boot.img` | `vendor_boot_a` | Vendor ramdisk (first-stage modules `.ko`, `modules.load`, first-stage fstab), DTB, vendor cmdline + bootconfig | **Kernel panic** |
+| `dtbo.img` | `dtbo_a` | Device tree overlays, merged by ABL with the DTB of `vendor_boot` | **Incorrect or missing device tree** |
+| `recovery.img` | `recovery_a` | Recovery mode: recovery ramdisk only, used with the kernel of `boot.img` | - |
+
+### 2.5. Android (9 files)
+
+First-stage init (from the ramdisk) loads the first-stage modules, verifies and mounts the partitions in `super`, then starts second-stage init. Second-stage init mounts the other partitions of `fstab.default` and loads the `vendor_dlkm` modules.
+
+| File | Partition | Purpose | Note |
+| --- | --- | --- | --- |
+| `super.img` | `super` | Dynamic partitions: `system`, `system_ext`, `product`, `vendor`, `odm`, `vendor_dlkm`, `system_dlkm` | Customize AOSP |
+| `metadata.img` | `metadata` | - | - |
+| - | `userdata` | - | - |
+| - | `misc` | - | - |
+| `persist.img` | `persist` | `/mnt/vendor/persist`: per-device calibration and IDs (sensors, Wi-Fi/BT) | Do not flash on a calibrated device: data is lost |
+| `NON-HLOS.bin` | `modem_a` | - | - |
+| `BTFM.bin` | `bluetooth_a` | - | - |
+| `dspso.bin` | `dsp_a` | - | - |
+| `vm-bootsys.img` | `vm-bootsys_a` | - | - |
+
+## 3. Datalogic "One OS"
+
+One firmware for all products. `*` = Datalogic customization.
+
+```text
+ PBL
+  |
+ XBL       cdt: m15_cdt.bin, same for all products (does not tell products apart)
+  |
+ UEFI    * self-detect: read panel ID (DSI) -> UEFI variable
+  |
+ ABL     * board ID GPIOs   -> product (M15, Vega...), modem, hw_rev
+         * factory data     -> panel, touch, keyboard... (updated by self-detect)
+         * pick DTB/DTBO + add cmdline params
+  |
+ Kernel    probe drivers from DT, read cmdline params
+  |
+ Android   androidboot.* -> ro.boot.* -> matching HALs
+```
 
 
 # DEBUG
 
-## Detect symptoms
+## 1. Find where the boot stops
 
-First find where the boot stops, then read the log of that stage. A missing feature (display, touch, USB) is a symptom, not the root cause.
+Read the UART log first (`minicom -D /dev/ttyUSB0 -b 115200 -C uart.log`): the last stage that printed is the one that failed (first log line of each stage: section 1). Without UART, use the USB mode and what the screen shows. A missing feature (display, touch, USB) is a symptom, not the root cause.
 
-| Symptom | Suspect stage | Note |
+| Symptom | Suspect stage | Go to |
 | --- | --- | --- |
-| USB `05c6:9008` (EDL) | PBL/XBL | XBL missing or signed with the wrong key |
-| USB `05c6:900e` (crash dump) | XBL, UEFI, ABL or kernel: panic or watchdog bite | Collect a ramdump right away |
-| Goes to **fastboot** | ABL: AVB failed, no matching DTB, retry count is `0`. Or init asked for `reboot,bootloader` | |
-| Goes to **recovery** | init (no `/metadata` key) or RescueParty | |
-| Loops on the logo, never reaches the launcher | Second-stage init or framework | |
-| Android boots but display, touch or USB is missing | Driver, HAL or device tree | Not a boot loop |
+| USB `05c6:9008` (EDL), no UART | PBL: XBL missing, corrupted or signed with the wrong key | Reflash, check the signature |
+| USB `05c6:900e` (crash dump), even for a few seconds before `9008` | XBL, UEFI, ABL or kernel crashed | 2, then 3 |
+| Stops in **fastboot** | ABL: AVB failed, no matching DTB, slot retry count `0` | 3.3 |
+| Goes to **recovery** | init: `/metadata` key missing, RescueParty | 3.5 |
+| Loops on the logo, never reaches the launcher | Second-stage init or framework | 3.5 |
+| Boots, but display, touch or USB is missing | Driver, HAL or device tree | 3.5 |
 
 ```bash
-pcat -devices
-ID | DEVICE TYPE | DEVICE STATE | SERIAL NUMBER | ADB SERIAL NUMBER | DESCRIPTION
-NA | NA          | CRASHED      | 6CFE0B3A      | d68933c6          | Qualcomm USB Composite Device:QUSB_BULK_SN:6CFE0B3A:d68933c6:002/021
-
-# Collect the crash dump (CRASHED state, USB 05c6:900e).
-# Dump = raw DDR snapshot (.BIN), not a text log; parse it to strings to get the logs (see 1.2).
-pcat -PLUGIN CC -DEVICE <device serial> -DUMPDIR "/opt/Qualcomm/PCAT/AddOns/CrashCollection/MemoryDumps" -RESET TRUE
-/opt/Qualcomm/PCAT/AddOns/CrashCollection/MemoryDumps/6CFE0B3A/8K
-load.cmm # Maps each .BIN to its physical address (e.g. DDRCS0_0.BIN -> 0x80000000); first line is the boot image Build ID
-
+# Watch the USB mode changes live (a 900e can last only a few seconds)
+journalctl -kf | grep -E 'idProduct|USB disconnect'
+# Afterwards: history of the last hour
+journalctl -k --since "1 hour ago" | grep -E 'New USB device found|USB disconnect'
 ```
 
+## 2. Collect a crash dump (USB `05c6:900e`)
 
-## Find which address range holds the log
+The dump is a raw copy of RAM and on-chip memories (`.BIN` files), not a text log. Section 3 shows how to get text out of it.
 
-The dump is the whole RAM. The log is only a tiny part of it, so you need its start and end address:
-
-```text
- DDRCS0_0.BIN = 2 GB of RAM
-
- physical address                      offset in file
- 0x80000000  +-----------------------+ 0x00000000
-             |                       |
-             |  other data           |
-             |  (code, heap, ...)    |
-             |                       |
- 0xA7605000  +-----------------------+ 0x27605000  <-- log starts
-             |#### Log Buffer #######|                 read only this part (32 KB)
- 0xA760D000  +-----------------------+ 0x2760D000  <-- log ends
-             |                       |
-             |  other data           |
-             |                       |
- 0xFFFFFFFF  +-----------------------+ 0x7FFFFFFF
+```bash
+pcat -devices                                   # DEVICE STATE must be CRASHED
+DUMPDIR=/opt/Qualcomm/PCAT/AddOns/CrashCollection/MemoryDumps
+pcat -PLUGIN CC -DEVICE <serial> -DUMPDIR "$DUMPDIR" -RESET TRUE
+cd "$DUMPDIR/<serial>"                          # some PCAT versions add a subfolder (8K/)
+cat dump_info.txt                               # region -> file name -> RAM address
 ```
 
-**Step 1: compare two address tables**
+Files used in section 3:
 
-| Table | Tells you | Value |
+| File | Content |
+| --- | --- |
+| `CD_BTDDR.BIN` | XBL log, DDR part (ring buffer). Holds the XBL error line |
+| `CD_BTIMM.BIN` | XBL log, IMEM part: from `SBL1, Start`, before DDR is up (ring buffer) |
+| `DDRCS0_0.BIN` | First 2 GB of DDR, starts at `0x80000000` (`load.cmm`, `dump_info.txt`) |
+| `DDRCS1_0.BIN`, `DDRCS2_*.BIN` | Rest of the DDR (kernel memory) |
+
+A RAM address `A` inside `DDRCS0_0.BIN` is at file offset `A - 0x80000000`. Log addresses come from `chip_code/BOOT.MXF.2.0/boot_images/boot/QcomPkg/SocPkg/Clarence/Common/uefiplat.cfg`.
+
+## 3. Read the log of each stage
+
+All commands run in the dump folder. Start with 3.0: it tells which stage crashed.
+
+### 3.0. Which stage crashed?
+
+```bash
+# UEFI "Log Buffer": 0xA7605000, size 0x8000 -> offset 0x27605000. Written from UEFI on.
+dd if=DDRCS0_0.BIN bs=4096 skip=$((0x27605000/4096)) count=$((0x8000/4096)) status=none | strings > uefi_log.txt
+wc -l uefi_log.txt
+tail -5 uefi_log.txt
+```
+
+| Result | Crashed in | Read |
 | --- | --- | --- |
-| `load.cmm` (in the dump folder) | Where the `.BIN` file starts in RAM | `DDRCS0_0.BIN` → `0x80000000` |
-| `uefiplat.cfg` (in the source) | Where the log starts in RAM, and its size | `"Log Buffer"` → `0xA7605000`, size `0x8000` |
+| 0 lines | XBL Loader | 3.1 |
+| Text, ends before `Shutting Down UEFI Boot Services` | UEFI or ABL | 3.2 / 3.3 |
+| Ends with `Shutting Down UEFI Boot Services` | Kernel | 3.4 |
 
-`uefiplat.cfg` path: `chip_code/BOOT.MXF.2.0/boot_images/boot/QcomPkg/SocPkg/Clarence/Common/uefiplat.cfg`
-
-**Step 2: convert the RAM address to a file offset**
-
-```text
-start = 0xA7605000
-offset = start - file start address = 0xA7605000  - 0x80000000  = 0x27605000
-end    = 0x27605000  + 0x8000      = 0x2760D000
-
-=> Log = start (0xA7605000) -> end (0x2760D000)
-```
-
-**Step 3: cut out that range and print it as text** (run inside the dump folder)
+### 3.1. XBL Loader
 
 ```bash
-# dd reads in blocks of 4096 bytes: skip = offset / 4096, count = size / 4096
-dd if=DDRCS0_0.BIN bs=4096 skip=$((0x27605000/4096)) count=$((0x8000/4096)) status=none | strings
+strings CD_BTDDR.BIN | grep -nE 'Error code|ASSERT|DDR_ABORT'           # the error line
+strings CD_BTDDR.BIN | grep -E '^B -' | sort -n -k3 | uniq | tail -20  # last 20 events before the crash
+strings CD_BTIMM.BIN | grep -E '^B -' | sort -n -k3 | uniq | head -40  # early XBL (before DDR)
+strings CD_BTDDR.BIN | grep -E 'Image Load|Image Loaded'               # which images were loaded
 ```
 
-Log regions on QCM4490:
+- Both files are ring buffers: the end of the file is not the end of the boot. Always sort the `B` lines (time since boot, µs). `D` lines are durations, do not sort them with the `B` lines.
+- The last `Image Load, Start` before the error is the image that failed.
+- Decode the error code with 4.
 
-| Log | RAM address | Offset in `DDRCS0_0.BIN` | Size |
-|---|---|---|---|
-| `Log Buffer`: XBL + UEFI log, read this one first | `0xA7605000` | `0x27605000` | `0x8000` |
-| `XBL boot log`: not named in `uefiplat.cfg`, found by searching for `Format: Log Type` | `0x80600000` | `0x600000` | about `0x2000` |
-| `UEFI_LOG`: no readable text in this dump | `0x808E4000` | `0x8E4000` | `0x10000` |
-
-## Extract the XBL Boot Log and UEFI Log Buffer from `DDRCS0_0.BIN`
-
-**Option 1: shell**
+### 3.2. UEFI
 
 ```bash
-D=/opt/Qualcomm/PCAT/AddOns/CrashCollection/MemoryDumps/6CFE0B3A
-
-# 1. UEFI Log Buffer: offset 0x27605000, size 0x8000
-dd if="$D/DDRCS0_0.BIN" bs=4096 skip=$((0x27605000/4096)) count=$((0x8000/4096)) status=none | strings > uefi_log.txt
-
-# 2. XBL Boot Log: find its offset in the first 32 MB (prints 6291464 = 0x600008), then extract it
-head -c 32M "$D/DDRCS0_0.BIN" | grep -abo "Format: Log Type"
-dd if="$D/DDRCS0_0.BIN" bs=4096 skip=$((0x600000/4096)) count=$((0x2000/4096)) status=none | strings > xbl_log.txt
-
-# 3. Show the crash lines
-grep -nE "ERROR|ASSERT" uefi_log.txt
+grep -nE 'ERROR|ASSERT|Failed|EXCEPTION' uefi_log.txt                   # error lines
+grep -nE 'UEFI Start|UEFI Ver|Loader Build Info' uefi_log.txt           # UEFI started, ABL started
 ```
 
-**Option 2: Python**
+`Loader Build Info` missing: UEFI did not start ABL. Present: go to 3.3.
+
+### 3.3. ABL
+
+From the dump (`uefi_log.txt`, ABL writes to the same buffer) or from the device in fastboot:
 
 ```bash
-python3 - << 'EOF'
-import re
+grep -nE 'Load Image|Loading Image|Verif|AVB|dtb|Cmdline|ERROR' uefi_log.txt
 
-p = "/opt/Qualcomm/PCAT/AddOns/CrashCollection/MemoryDumps/6CFE0B3A/8K/DDRCS0_0.BIN"
-with open(p, "rb") as f:
-    # 1. UEFI Log Buffer at 0xA7605000 (offset 0x27605000, size 0x8000)
-    f.seek(0x27605000)
-    log_buf = f.read(0x8000)
-    uefi_txt = re.sub(rb'[\x00-\x08\x0b\x0c\x0e-\x1f\x7f-\xff]+', b'', log_buf).decode('ascii', errors='ignore')
-    print("=== UEFI Log Buffer (0xA7605000) ===")
-    print(uefi_txt)
+fastboot getvar all 2>&1 | grep -E 'current-slot|slot-retry-count|slot-successful|unlocked|secure'
+```
 
-    # 2. XBL Boot Log (search for "Format: Log Type" in the first 32 MB)
-    f.seek(0)
-    head32 = f.read(32 * 1024 * 1024)
-    idx = head32.find(b"Format: Log Type")
-    if idx != -1:
-        xbl_txt = head32[idx:idx+8192].split(b'\x00\x00')[0].decode('ascii', errors='ignore')
-        print(f"\n=== XBL Boot Log (offset 0x{idx:x}) ===")
-        print(xbl_txt)
-EOF
+- `Load Image <partition>` lines: the images ABL read. The last one before the error is the suspect.
+- AVB failure on a locked device: `boot`/`vendor_boot`/`dtbo`/`vbmeta` not from the same build.
+
+### 3.4. Kernel
+
+The kernel log (printk buffer) is in DDR. Quick check: the message text is stored as plain strings.
+
+```bash
+strings -n 8 DDRCS*.BIN | grep -m 40 -E 'Kernel panic|Unable to handle|Internal error|BUG:|watchdog|Call trace|SError'
+```
+
+Full dmesg with call stacks: `linux-ramdump-parser-v2` (`ramparse.py`) with the `vmlinux` of the same build. Not set up on this PC yet.
+
+### 3.5. Android (device boots far enough for adb)
+
+```bash
+adb shell cat /proc/cmdline                       # cmdline and androidboot.* given by ABL
+adb shell dmesg | grep -iE 'fail|error|panic|deferred'
+adb logcat -b all -d > logcat.txt
+adb shell getprop ro.boot.bootreason; adb shell getprop sys.boot.reason
+adb shell cat /sys/fs/pstore/console-ramoops*     # kernel log of the previous boot, if pstore is enabled
+adb shell cat /sys/kernel/debug/devices_deferred  # drivers waiting for a supply/GPIO/clock
 ```

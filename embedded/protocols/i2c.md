@@ -58,12 +58,17 @@ I2C has a small handshake (`ACK`, clock stretching); the slave datasheet defines
 
 **Sequential (default)**: two transactions, bus is free between them
 ```
-SDA:  [ S | addr+W | REQUEST | P ]                        [ S | addr+R | RESPONSE | P ]
-                                    slave prepares → IRQ ↑
+SDA:  [ S | addr+W | REQUEST | P ]         [ S | addr+R | RESPONSE | P ]
+                                   [IRQ ↑]
 ```
-- One request at a time; other slaves can use the bus while this one prepares.
-- Combined write-then-read with `Sr` (frame in §1) is used when the answer is ready immediately (register read).
-- No pipelining like SPI: one wire, one direction at a time.
+
+**Command mailbox** (e.g. TI gauge bq27750): a lot of internal data behind one small register window
+```
+write:  [ S | addr+W | 0x3E | cmd_lo cmd_hi | P ]
+                              chip prepares (read at once or fixed delay)
+read:   [ S | addr+W | 0x3E | Sr | addr+R | echo_lo echo_hi | data0 .. dataN | P ]
+```
+- `0x3E` = command, `0x40..0x5F` = 32-byte data buffer, `0x60` = checksum + length (for writes).
 
 ## 3. Linux I2C API
 

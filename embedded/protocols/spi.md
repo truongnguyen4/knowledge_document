@@ -57,9 +57,9 @@ SPI has no handshake; the slave datasheet defines how to wait:
 
 **Sequential (default)**: request → wait `IRQ` → send dummy to receive the response
 ```
-MOSI:  [ REQUEST ]                         [ dummy    ]
-MISO:  [ junk    ]                         [ RESPONSE ]
-                   slave prepares → IRQ ↑
+MOSI:  [ REQUEST ]         [ dummy    ]
+MISO:  [ junk    ]         [ RESPONSE ]
+                   [IRQ ↑]
 ```
 - One request at a time: the next request waits until the response is read.
 - Simple for both MCU firmware and driver.
